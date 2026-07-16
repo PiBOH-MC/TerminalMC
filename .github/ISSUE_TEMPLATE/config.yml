@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Discussions
+    url: https://github.com/PiBOH/terminalmc/discussions
+    about: Ask questions, share ideas or get help here.
+  - name: 📖 Documentation
+    url: https://github.com/PiBOH/terminalmc#readme
+    about: Check the README and arenaai.md for guidelines.

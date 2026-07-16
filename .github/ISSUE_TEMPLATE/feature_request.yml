@@ -1,0 +1,64 @@
+name: "✨ Feature Request / Proposta Funzionalità"
+description: "Suggest a new feature or improvement for TerminalMC"
+title: "[FEATURE] "
+labels: ["enhancement"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hai un'idea per migliorare TerminalMC? Condividila compilando questo modulo!
+
+        _Have an idea to make TerminalMC better? Share it with us by filling out this form!_
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "💡 Is your feature request related to a problem? / È legata a un problema?"
+      description: "A clear and concise description of the problem you're facing."
+      placeholder: "I'm always frustrated when..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: "🚀 Desired Solution / Soluzione Desiderata"
+      description: "A clear description of what you want to happen."
+      placeholder: "I would like to be able to..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "🔄 Alternatives Considered / Alternative Considerate"
+      description: "Any alternative solutions or workarounds you've considered?"
+
+  - type: textarea
+    id: usecase
+    attributes:
+      label: "👥 Use Case / Caso d'Uso"
+      description: "Explain why this feature would be useful."
+    validations:
+      required: true
+
+  - type: textarea
+    id: mockups
+    attributes:
+      label: "🎨 Mockups / Examples (optional)"
+      description: "ASCII art, terminal screenshots, or simple descriptions of how it should look."
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: "🛠️ Additional Context / Contesto Aggiuntivo"
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "✅ Checklist"
+      options:
+        - label: "This feature respects the three architectural rules (zero dependencies, cross-platform I/O, no screen clearing)"
+        - label: "I have checked that a similar feature does not already exist"

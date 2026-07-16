@@ -1,0 +1,97 @@
+name: "🐛 Bug Report / Segnalazione Bug"
+description: "Report a bug or unexpected behavior in TerminalMC"
+title: "[BUG] "
+labels: ["bug"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie per aver segnalato un bug! Compila i campi sottostanti il più dettagliatamente possibile.
+
+        _Thank you for reporting a bug! Please fill out the fields below as detailed as possible._
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "🐛 Bug Description / Descrizione del Bug"
+      description: "A clear and concise description of what the bug is."
+      placeholder: "What happened? What did you expect?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "🎬 Steps to Reproduce / Passi per Riprodurre"
+      description: "Clear steps that lead to the bug."
+      placeholder: |
+        1. Run the game with `python minecraft_terminal.py`
+        2. Press ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "🎯 Expected Behavior / Comportamento Atteso"
+      description: "What did you expect to happen?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: "❌ Actual Behavior / Comportamento Reale"
+      description: "What actually happened?"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: "🖥️ Operating System / Sistema Operativo"
+      description: "On which platform did you encounter the bug?"
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: python_version
+    attributes:
+      label: "🐍 Python Version / Versione Python"
+      placeholder: "e.g. 3.11.6"
+
+  - type: input
+    id: terminal
+    attributes:
+      label: "🖥️ Terminal Emulator / Emulatore Terminale"
+      placeholder: "Alacritty, Kitty, WezTerm, Windows Terminal, iTerm2, etc."
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "📸 Screenshots / Schermate"
+      description: "Drag & drop images or paste links here."
+      placeholder: "Screenshots help a lot!"
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: "🛠️ Additional Context / Contesto Aggiuntivo"
+      description: "Any other information (logs, map state, reproduction steps in specific conditions, etc.)."
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "✅ Pre-submission Checklist"
+      options:
+        - label: "I have searched existing issues and this is not a duplicate"
+        - label: "I am using the latest version of TerminalMC"
+        - label: "I have read the [arenaai.md](https://github.com/PiBOH/terminalmc/blob/main/arenaai.md) guidelines"
