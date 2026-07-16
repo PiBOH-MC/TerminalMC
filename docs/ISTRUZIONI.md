@@ -232,11 +232,11 @@ scripts/version
 
 `start_game.bat` mostra un menu esterno con:
 
-1. Avvia in Alacritty.
+1. Avvia in Alacritty (consigliato).
 2. Avvia nella console corrente.
 3. Installa/Aggiorna dipendenze.
 4. Disinstalla dipendenze.
-5. Apri documentazione con `md.exe`.
+5. Apri menu documentazione con `md.exe`.
 6. Test mouse.
 7. Esci.
 
@@ -272,7 +272,7 @@ start_game.bat
 poi scegli:
 
 ```text
-1. Avvia in Alacritty
+1. Avvia in Alacritty (consigliato)
 ```
 
 oppure:
@@ -442,7 +442,7 @@ Il pre-menu mouse sperimentale non parte più automaticamente: è disponibile da
 Per uso normale scegli:
 
 ```text
-1. Avvia in Alacritty
+1. Avvia in Alacritty (consigliato)
 ```
 
 oppure:
@@ -485,3 +485,105 @@ Il menu log permette di aprire rapidamente:
 - ultimo log installazione dipendenze;
 - ultimo log mouse test;
 - cartella log completa.
+
+## Menu di pausa
+
+Durante il gioco, premi:
+
+```text
+ESC
+```
+
+Si apre un mini menu con:
+
+```text
+Continua il gioco
+Salvataggio automatico: ...
+Esci dal gioco
+```
+
+Controlli menu pausa:
+
+```text
+Frecce/W/S = selezione
+INVIO/Spazio = conferma
+ESC = continua il gioco
+```
+
+La voce del salvataggio automatico cicla tra:
+
+```text
+disattivato -> 10 min -> 20 min -> 30 min -> disattivato
+```
+
+## Autore
+
+Autore progetto:
+
+```text
+PiBOH
+```
+
+Sito:
+
+```text
+https://piboh.github.io/
+```
+
+## Launcher bilingue
+
+Dalla versione `0.1.17-alpha`, `start_game.bat` è bilingue:
+
+- English: predefinito.
+- Italiano: selezionabile dalla voce `9`.
+
+La voce sperimentale del pre-menu mouse in italiano è ora:
+
+```text
+8. Pre-menu mouse mode (sperimentale)
+```
+
+## Diagnostica caricamento mondi
+
+Se `Carica mondo` non mostra salvataggi, controlla l'action log:
+
+```text
+log/actions_<timestamp>.log
+```
+
+Cerca una riga simile a:
+
+```text
+[worlds] list_saved_worlds found=... dirs=... names=...
+```
+
+Il gioco ora cerca salvataggi in:
+
+```text
+worlds/
+scripts/worlds/
+<directory corrente>/worlds/
+```
+
+Il selettore mondi mostra anche il percorso relativo del file trovato.
+
+## Launcher 0.1.20-alpha
+
+Il titolo del launcher ora mostra la versione pescata da `scripts/version`:
+
+```text
+TerminalMC Launcher · vX.Y.Z
+```
+
+Se `scripts/version` non è disponibile, mostra:
+
+```text
+TerminalMC Launcher · v0.0.0-UNKNOWN
+```
+
+La voce 9 è volutamente nella lingua opposta:
+
+- Menu inglese: `Cambia lingua in italiano`.
+- Menu italiano: `Switch language to English`.
+
+Durante il test mouse, premi `ESC` per chiuderlo.

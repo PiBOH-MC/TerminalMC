@@ -100,7 +100,7 @@ def main() -> None:
             while True:
                 lines = [
                     "TerminalMC mouse test",
-                    "Move the mouse, left-click, right-click. Press ESC to exit.",
+                    "Move the mouse, left-click, right-click. Press ESC to close the test.",
                     "SGR mouse and native pynput mouse test.",
                     "If SGR does not appear but NATIVE does, the game will use native fallback.",
                     "",
@@ -112,7 +112,8 @@ def main() -> None:
                 if not key:
                     continue
                 raw = collect(term, key)
-                if raw == "\x1b":
+                if raw == "\x1b" or (key.name or "") == "KEY_ESCAPE":
+                    add_event("EXIT requested by ESC")
                     break
                 event = parse_sgr_mouse(raw)
                 if event is None:

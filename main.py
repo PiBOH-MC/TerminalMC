@@ -46,7 +46,8 @@ DOCS_DIR = os.path.join(APP_DIR, "docs")
 LOG_DIR = os.path.join(APP_DIR, "log")
 WORLDS_DIR = os.path.join(APP_DIR, "worlds")
 VERSION_FILE = os.path.join(SCRIPTS_DIR, "version")
-AUTHOR_NAME = "TerminalMC / Arena.ai Agent Mode"
+WORLD_FILE_CACHE: Dict[str, str] = {}
+AUTHOR_NAME = "PiBOH"
 
 
 def ensure_log_dir() -> None:
@@ -97,8 +98,8 @@ def read_game_version() -> str:
 
 GAME_VERSION = read_game_version()
 PROJECT_LINKS = [
+    "Author website: https://piboh.github.io/",
     "Repository locale: ./",
-    "Sito Arena.ai: https://arena.ai",
     "Terminale consigliato: https://alacritty.org",
     "Libreria blessed: https://pypi.org/project/blessed/",
 ]
@@ -216,7 +217,7 @@ L10N: Dict[str, Dict[str, str]] = {
         "none": "None",
         "press_key": "Press any key to return to the menu",
         "block": "Block",
-        "controls": "WASD move | Arrows/mouse view | Space jump | E/LeftClick mine | Q/RightClick build | P/F5 save | O autosave | ESC exits",
+        "controls": "WASD move | Arrows/mouse view | Space jump | E/LeftClick mine | Q/RightClick build | P/F5 save | O autosave | ESC pause",
         "grass": "Grass",
         "dirt": "Dirt",
         "stone": "Stone",
@@ -234,6 +235,10 @@ L10N: Dict[str, Dict[str, str]] = {
         "autosave_20": "Autosave: every 20 min",
         "autosave_30": "Autosave: every 30 min",
         "autosave_done": "Autosave completed",
+        "pause_title": "Paused",
+        "continue_game": "Continue game",
+        "exit_game": "Exit game",
+        "pause_help": "Arrows/W/S select | ENTER/Space confirm | ESC continue",
     },
     "it": {
         "new_world": "Crea nuovo mondo",
@@ -260,7 +265,7 @@ L10N: Dict[str, Dict[str, str]] = {
         "none": "Nessuno",
         "press_key": "Premi un tasto per tornare al menu",
         "block": "Blocco",
-        "controls": "WASD movimento | Frecce/mouse visuale | Spazio salto | E/ClickSx mina | Q/ClickDx piazza | P/F5 salva | O autosave | ESC esce",
+        "controls": "WASD movimento | Frecce/mouse visuale | Spazio salto | E/ClickSx mina | Q/ClickDx piazza | P/F5 salva | O autosave | ESC pausa",
         "grass": "Erba",
         "dirt": "Terra",
         "stone": "Pietra",
@@ -278,6 +283,10 @@ L10N: Dict[str, Dict[str, str]] = {
         "autosave_20": "Salvataggio automatico: ogni 20 min",
         "autosave_30": "Salvataggio automatico: ogni 30 min",
         "autosave_done": "Salvataggio automatico completato",
+        "pause_title": "Pausa",
+        "continue_game": "Continua il gioco",
+        "exit_game": "Esci dal gioco",
+        "pause_help": "Frecce/W/S selezione | INVIO/Spazio conferma | ESC continua",
     },
 }
 
@@ -557,6 +566,21 @@ def ensure_worlds_dir() -> None:
     os.makedirs(WORLDS_DIR, exist_ok=True)
 
 
+def candidate_world_dirs() -> List[str]:
+    # Directory corrente ufficiale + vecchie posizioni usate durante le riorganizzazioni.
+    dirs = [
+        WORLDS_DIR,
+        os.path.join(SCRIPTS_DIR, "worlds"),
+        os.path.join(os.getcwd(), "worlds"),
+    ]
+    unique: List[str] = []
+    for directory in dirs:
+        normalized = os.path.abspath(directory)
+        if normalized not in unique:
+            unique.append(normalized)
+    return unique
+
+
 def sanitize_world_name(world_name: str) -> str:
     safe_name = "".join(ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in world_name).strip("_")
     return safe_name[:48]
@@ -570,13 +594,41 @@ def world_path(world_name: str) -> str:
     return os.path.join(WORLDS_DIR, f"{safe_name}.json")
 
 
+def existing_world_path(world_name: str) -> Optional[str]:
+    cached = WORLD_FILE_CACHE.get(world_name)
+    if cached and os.path.exists(cached):
+        return cached
+    safe_name = sanitize_world_name(world_name)
+    for directory in candidate_world_dirs():
+        candidate = os.path.join(directory, f"{safe_name}.json")
+        if os.path.exists(candidate):
+            WORLD_FILE_CACHE[world_name] = candidate
+            return candidate
+    return None
+
+
 def list_saved_worlds() -> List[str]:
     ensure_worlds_dir()
-    worlds: List[str] = []
-    for filename in os.listdir(WORLDS_DIR):
-        if filename.endswith(".json"):
-            worlds.append(filename[:-5])
-    worlds.sort(key=lambda name: os.path.getmtime(world_path(name)), reverse=True)
+    WORLD_FILE_CACHE.clear()
+    discovered: Dict[str, str] = {}
+    for directory in candidate_world_dirs():
+        if not os.path.isdir(directory):
+            continue
+        for filename in os.listdir(directory):
+            if not filename.lower().endswith(".json"):
+                continue
+            full_path = os.path.join(directory, filename)
+            if not os.path.isfile(full_path):
+                continue
+            name = filename[:-5]
+            previous = discovered.get(name)
+            if previous is None or os.path.getmtime(full_path) > os.path.getmtime(previous):
+                discovered[name] = full_path
+    for name, path in discovered.items():
+        WORLD_FILE_CACHE[name] = path
+    worlds = list(discovered.keys())
+    worlds.sort(key=lambda name: os.path.getmtime(discovered[name]), reverse=True)
+    log_action("worlds", f"list_saved_worlds found={len(worlds)} dirs={candidate_world_dirs()} names={worlds}")
     return worlds
 
 
@@ -836,7 +888,9 @@ class Game:
         self.config = Config()
         self.term = Terminal()
         self.world_name = world_name
-        self.save_path = world_path(world_name)
+        self.save_path = existing_world_path(world_name) if load_existing else None
+        if self.save_path is None:
+            self.save_path = world_path(world_name)
         self.autosave_minutes = autosave_minutes
         self.last_autosave_time = time.perf_counter()
         self.status_flash_until = 0.0
@@ -980,8 +1034,12 @@ class Game:
                 # Se Blessed ha classificato una sequenza estesa come ESC ma abbiamo letto altri byte,
                 # non chiudiamo il gioco: lasciamo gestire sotto le sequenze riconosciute.
                 pass
-            if (name == "KEY_ESCAPE" and value == "\x1b") or value == "\x03":
-                log_action("game", "exit requested by keyboard")
+            if name == "KEY_ESCAPE" and value == "\x1b":
+                log_action("game", "pause menu requested by ESC")
+                self.pause_menu()
+                return
+            if value == "\x03":
+                log_action("game", "exit requested by CTRL+C")
                 self.running = False
                 return
             lower = value.lower() if value else ""
@@ -1042,6 +1100,69 @@ class Game:
         self.last_mouse_x = event.x
         self.last_mouse_y = event.y
 
+
+    def pause_menu(self) -> None:
+        # Mini menu di pausa aperto con ESC durante il gioco.
+        selected = 0
+        log_action("pause-menu", "opened")
+        while self.running:
+            options = [tr("continue_game"), autosave_label(self.autosave_minutes), tr("exit_game")]
+            self.draw_pause_menu(options, selected)
+            key = self.term.inkey(timeout=None)
+            name = key.name or ""
+            raw_value = collect_escape_sequence(self.term, key)
+            value = raw_value.lower()
+
+            if name == "KEY_ESCAPE" and raw_value == "\x1b":
+                log_action("pause-menu", "closed by ESC -> continue")
+                return
+            if value == "\x03":
+                log_action("pause-menu", "CTRL+C -> exit")
+                self.running = False
+                return
+            if name == "KEY_UP" or value in {"w", "\x1b[a"}:
+                selected = (selected - 1) % len(options)
+                log_action("pause-menu", f"selection up -> {selected} {options[selected]}")
+            elif name == "KEY_DOWN" or value in {"s", "\x1b[b"}:
+                selected = (selected + 1) % len(options)
+                log_action("pause-menu", f"selection down -> {selected} {options[selected]}")
+            elif name == "KEY_ENTER" or value in {"\n", "\r", " "}:
+                log_action("pause-menu", f"activate index={selected} option={options[selected]}")
+                if selected == 0:
+                    return
+                if selected == 1:
+                    self.cycle_autosave_interval()
+                    selected = 1
+                elif selected == 2:
+                    self.running = False
+                    return
+
+    def draw_pause_menu(self, options: List[str], selected: int) -> None:
+        width = max(60, int(self.term.width or 80))
+        height = max(18, int(self.term.height or 24))
+        lines = [" " * width for _ in range(height)]
+
+        def put(y: int, text: str, color: RGB = Palette.HUD, center: bool = True) -> None:
+            if 0 <= y < height:
+                safe = text[: max(1, width - 2)]
+                x = max(1, (width - len(safe)) // 2) if center else 1
+                lines[y] = lines[y][:x] + fg_rgb(color) + safe + ansi_reset() + lines[y][x + len(safe):]
+
+        put(3, "==============================", Palette.HUD_ACCENT)
+        put(4, f"TerminalMC - {tr('pause_title')}", Palette.HUD_ACCENT)
+        put(5, "==============================", Palette.HUD_ACCENT)
+        put(7, f"{tr('world')}: {self.world_name}", Palette.HUD)
+        put(8, autosave_label(self.autosave_minutes), Palette.HUD)
+
+        base_y = 10
+        for index, option in enumerate(options):
+            marker = "▶" if index == selected else " "
+            color = Palette.HUD_ACCENT if index == selected else Palette.HUD
+            put(base_y + index, f"{marker} {option}", color)
+
+        put(height - 3, tr("pause_help"), Palette.HUD)
+        sys.stdout.write("\x1b[2J\x1b[H" + "\n".join(lines) + ansi_reset())
+        sys.stdout.flush()
 
     def update(self, delta_time: float) -> None:
         now = time.perf_counter()
@@ -1421,9 +1542,10 @@ class MainMenu:
         for index, name in enumerate(visible):
             marker = "▶" if index == selected else " "
             color = Palette.HUD_ACCENT if index == selected else Palette.HUD
-            path = world_path(name)
+            path = existing_world_path(name) or world_path(name)
             mtime = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(path))) if os.path.exists(path) else "?"
-            put(5 + index, f"{marker} {name}  ({mtime})", color)
+            location = os.path.relpath(path, APP_DIR) if os.path.exists(path) else "missing"
+            put(5 + index, f"{marker} {name}  ({mtime})  [{location}]", color)
         put(height - 2, tr("menu_help"), Palette.HUD)
         sys.stdout.write("\x1b[2J\x1b[H" + "\n".join(lines) + ansi_reset())
         sys.stdout.flush()
