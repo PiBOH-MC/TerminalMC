@@ -17,6 +17,7 @@ SCRIPTS = os.path.join(ROOT, "scripts")
 LOG_DIR = os.environ.get("TERMINALMC_LOG_DIR", os.path.join(ROOT, "log"))
 STAMP = os.environ.get("TERMINALMC_LOG_STAMP", time.strftime("%Y%m%d_%H%M%S"))
 ACTION_LOG = os.environ.get("TERMINALMC_ACTION_LOG", os.path.join(LOG_DIR, f"actions_{STAMP}.log"))
+LANG = os.environ.get("TERMINALMC_LANG", "en").lower()
 
 
 def log_action(message: str) -> None:
@@ -63,16 +64,28 @@ class PreMenu:
         self.term = Terminal()
         self.selected = 0
         self.option_rows: Dict[int, int] = {}
-        self.options: List[tuple[str, str]] = [
-            ("Start in Alacritty", "run_alacritty.bat"),
-            ("Start in current console", "run_console.bat"),
-            ("Install/Update dependencies", "install_deps.bat"),
-            ("Uninstall dependencies", "uninstall_deps.bat"),
-            ("Open documentation with md.exe", "open_docs.bat"),
-            ("Mouse test", "run_mouse_test.bat"),
-            ("View logs", "open_logs.bat"),
-            ("Exit", ""),
-        ]
+        if LANG == "it":
+            self.options = [
+                ("Avvia in Alacritty", "run_alacritty.bat"),
+                ("Avvia nella console corrente", "run_console.bat"),
+                ("Installa/Aggiorna dipendenze", "install_deps.bat"),
+                ("Disinstalla dipendenze", "uninstall_deps.bat"),
+                ("Apri menu documentazione", "open_docs.bat"),
+                ("Test mouse", "run_mouse_test.bat"),
+                ("Vedi log", "open_logs.bat"),
+                ("Esci", ""),
+            ]
+        else:
+            self.options = [
+                ("Start in Alacritty", "run_alacritty.bat"),
+                ("Start in current console", "run_console.bat"),
+                ("Install/Update dependencies", "install_deps.bat"),
+                ("Uninstall dependencies", "uninstall_deps.bat"),
+                ("Open documentation menu", "open_docs.bat"),
+                ("Mouse test", "run_mouse_test.bat"),
+                ("View logs", "open_logs.bat"),
+                ("Exit", ""),
+            ]
 
     def run_script(self, script: str) -> None:
         if not script:
@@ -94,13 +107,13 @@ class PreMenu:
                 lines[y] = lines[y][:x] + safe + lines[y][x + len(safe):]
 
         put(2, "============================================")
-        put(3, "TerminalMC Pre-Launcher")
+        put(3, "TerminalMC Pre-Launcher" if LANG != "it" else "Pre-Launcher TerminalMC")
         put(4, "============================================")
         version_path = os.path.join(SCRIPTS, "version")
         version = open(version_path, "r", encoding="utf-8").read().strip() if os.path.exists(version_path) else "unknown"
-        put(6, f"Version: {version}")
-        put(7, f"Action log: {os.path.relpath(ACTION_LOG, ROOT)}")
-        put(9, "Use arrows/W/S, ENTER/Space, or mouse click")
+        put(6, f"Version: {version}" if LANG != "it" else f"Versione: {version}")
+        put(7, f"Action log: {os.path.relpath(ACTION_LOG, ROOT)}" if LANG != "it" else f"Log azioni: {os.path.relpath(ACTION_LOG, ROOT)}")
+        put(9, "Use arrows/W/S, ENTER/Space, or mouse click" if LANG != "it" else "Usa frecce/W/S, INVIO/Spazio o click mouse")
 
         base = 11
         for i, (label, _script) in enumerate(self.options):
@@ -109,7 +122,7 @@ class PreMenu:
             marker = ">" if i == self.selected else " "
             put(row, f"{marker} {i + 1}. {label}")
 
-        put(height - 2, "ESC exits | Mouse movement is ignored to avoid event flood")
+        put(height - 2, "ESC exits | Mouse movement is ignored to avoid event flood" if LANG != "it" else "ESC esce | Il movimento mouse è ignorato per evitare flood di eventi")
         sys.stdout.write("\x1b[2J\x1b[H" + "\n".join(lines))
         sys.stdout.flush()
 

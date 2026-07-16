@@ -17,13 +17,22 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 try:
     from blessed import Terminal
 except ModuleNotFoundError:
-    print("ERRORE: dipendenza mancante: blessed")
-    print("Installa le dipendenze con:")
-    print("    python -m pip install -r requirements.txt")
-    print("oppure:")
-    print("    python -m pip install blessed")
+    if os.environ.get("TERMINALMC_LANG", "en").lower() == "it":
+        print("ERRORE: dipendenza mancante: blessed")
+        print("Installa le dipendenze con:")
+        print("    python -m pip install -r requirements.txt")
+        print("oppure:")
+        print("    python -m pip install blessed")
+        prompt = "Premi INVIO per chiudere..."
+    else:
+        print("ERROR: missing dependency: blessed")
+        print("Install dependencies with:")
+        print("    python -m pip install -r requirements.txt")
+        print("or:")
+        print("    python -m pip install blessed")
+        prompt = "Press ENTER to close..."
     try:
-        input("Premi INVIO per chiudere...")
+        input(prompt)
     except EOFError:
         pass
     raise SystemExit(1)
@@ -198,11 +207,11 @@ L10N: Dict[str, Dict[str, str]] = {
         "info_links": "Info, author and links",
         "language": "Language: English",
         "exit": "Exit",
-        "menu_subtitle": "ASCII/ANSI TrueColor 3D voxel clone for terminal",
+        "menu_subtitle": "",
         "author": "Author",
         "menu_help": "Menu: Arrows/W/S select, ENTER/Space confirm, mouse click supported, ESC exits",
-        "save_hint": "Progress is saved in ./worlds/<world_name>.json",
-        "saves_log": "Saves: ./worlds/*.json | Crash log: ./terminalmc_crash.log",
+        "save_hint": "Select an option",
+        "saves_log": "",
         "enter_world_name": "Enter world name",
         "confirm": "ENTER confirms | ESC cancels",
         "no_worlds": "No saved worlds found. Create a new world first.",
@@ -237,7 +246,8 @@ L10N: Dict[str, Dict[str, str]] = {
         "autosave_done": "Autosave completed",
         "pause_title": "Paused",
         "continue_game": "Continue game",
-        "exit_game": "Exit game",
+        "save_and_exit": "Save and exit",
+        "exit_game": "Exit without saving",
         "pause_help": "Arrows/W/S select | ENTER/Space confirm | ESC continue",
     },
     "it": {
@@ -246,11 +256,11 @@ L10N: Dict[str, Dict[str, str]] = {
         "info_links": "Info, autore e collegamenti",
         "language": "Lingua: Italiano",
         "exit": "Esci",
-        "menu_subtitle": "Clone voxel 3D ASCII/ANSI TrueColor per terminale",
+        "menu_subtitle": "",
         "author": "Autore",
         "menu_help": "Menu: Frecce/W/S selezione, INVIO/Spazio conferma, click mouse supportato, ESC esce",
-        "save_hint": "I progressi vengono salvati in ./worlds/<nome_mondo>.json",
-        "saves_log": "Salvataggi: ./worlds/*.json | Log crash: ./terminalmc_crash.log",
+        "save_hint": "Seleziona un'opzione",
+        "saves_log": "",
         "enter_world_name": "Inserisci il nome del mondo",
         "confirm": "INVIO conferma | ESC annulla",
         "no_worlds": "Nessun mondo salvato trovato. Crea prima un nuovo mondo.",
@@ -285,7 +295,8 @@ L10N: Dict[str, Dict[str, str]] = {
         "autosave_done": "Salvataggio automatico completato",
         "pause_title": "Pausa",
         "continue_game": "Continua il gioco",
-        "exit_game": "Esci dal gioco",
+        "save_and_exit": "Salva ed esci",
+        "exit_game": "Esci senza salvare",
         "pause_help": "Frecce/W/S selezione | INVIO/Spazio conferma | ESC continua",
     },
 }
@@ -752,19 +763,36 @@ class Renderer:
     def render(self, player: Player, selected: BlockKind, fps: float, status_message: str = "") -> str:
         width = max(20, int(self.term.width or 80))
         height = max(10, int(self.term.height or 24))
+        pixel_count = width * height
+
+        # Campionamento adattivo: quando lo zoom del terminale è molto basso la griglia diventa enorme.
+        # Calcoliamo meno raggi e ripetiamo il carattere per mantenere il frame-rate più fluido.
+        if pixel_count >= 14000:
+            step_x = 3
+        elif pixel_count >= 6500:
+            step_x = 2
+        else:
+            step_x = 1
+
         lines: List[str] = []
         origin = (player.x, player.y, player.z)
+        max_distance = self.config.render_distance * (0.85 if step_x > 1 else 1.0)
+
         for row in range(height):
             cells: List[str] = []
-            for column in range(width):
+            column = 0
+            while column < width:
                 ray = self.raycaster.screen_ray(player, column, row, width, height)
-                hit = self.raycaster.cast(origin, ray, self.config.render_distance)
+                hit = self.raycaster.cast(origin, ray, max_distance)
                 if hit is None:
                     color = self.sky_color(row, height, ray)
-                    cells.append(f"{bg_rgb(color)} ")
+                    cell = f"{bg_rgb(color)} "
                 else:
                     color = self.hit_color(hit)
-                    cells.append(f"{fg_rgb(color)}{self.hit_glyph(hit)}")
+                    cell = f"{fg_rgb(color)}{self.hit_glyph(hit)}"
+                repeat = min(step_x, width - column)
+                cells.append(cell * repeat)
+                column += repeat
             lines.append("".join(cells) + ansi_reset())
         self.overlay_hud(lines, player, selected, fps, width, height, status_message)
         return "\x1b[H" + "\n".join(lines) + ansi_reset()
@@ -908,11 +936,13 @@ class Game:
         self.native_mouse = NativeMouseBridge()
         self.player = loaded_player if loaded_player is not None else self.create_player()
         self.running = True
+        self.save_on_exit = True
         self.fps = 0.0
         self.frame_counter = 0
         self.fps_accumulator = 0.0
         self.last_mouse_x: Optional[int] = None
         self.last_mouse_y: Optional[int] = None
+        self.world_border_last_warning = 0.0
         self.status_message = f"{tr('world')}: {self.world_name} | {autosave_label(self.autosave_minutes)}"
         log_action("game", f"game started world={self.world_name} autosave={self.autosave_minutes}")
 
@@ -934,6 +964,13 @@ class Game:
         selected = data.get("selected_index", 0)
         if isinstance(selected, int):
             self.selected_index = int(clamp(float(selected), 0.0, float(len(HOTBAR) - 1)))
+
+        saved_autosave = data.get("autosave_minutes", self.autosave_minutes)
+        if saved_autosave in (None, 10, 20, 30):
+            self.autosave_minutes = saved_autosave
+        elif isinstance(saved_autosave, int) and saved_autosave in {10, 20, 30}:
+            self.autosave_minutes = saved_autosave
+        log_action("game", f"loaded autosave setting: {self.autosave_minutes}")
 
         player_data = data.get("player", {})
         if not isinstance(player_data, dict):
@@ -961,6 +998,7 @@ class Game:
             "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "world_name": self.world_name,
             "selected_index": self.selected_index,
+            "autosave_minutes": self.autosave_minutes,
             "player": {
                 "x": self.player.x,
                 "y": self.player.y,
@@ -995,15 +1033,16 @@ class Game:
                 self.poll_input()
                 self.update(delta_time)
                 frame = self.renderer.render(self.player, HOTBAR[self.selected_index], self.fps, self.visible_status_message())
-                sys.stdout.write(frame)
+                sys.stdout.write(f"\x1b]0;TerminalMC · {self.fps:5.1f} FPS\x07" + frame)
                 sys.stdout.flush()
                 self.update_fps(delta_time)
                 elapsed = time.perf_counter() - frame_start
                 sleep_time = frame_time - elapsed
                 await asyncio.sleep(sleep_time if sleep_time > 0.0 else 0.0)
             self.native_mouse.stop()
-            self.save_game_state()
-            sys.stdout.write(disable_mouse_reporting() + ansi_reset() + "\x1b[2J\x1b[H")
+            if self.save_on_exit:
+                self.save_game_state()
+            sys.stdout.write("\x1b]0;TerminalMC\x07" + disable_mouse_reporting() + ansi_reset() + "\x1b[2J\x1b[H")
             sys.stdout.flush()
 
     def handle_signal(self, _signum: int, _frame: object) -> None:
@@ -1106,7 +1145,7 @@ class Game:
         selected = 0
         log_action("pause-menu", "opened")
         while self.running:
-            options = [tr("continue_game"), autosave_label(self.autosave_minutes), tr("exit_game")]
+            options = [tr("continue_game"), autosave_label(self.autosave_minutes), tr("save_and_exit"), tr("exit_game")]
             self.draw_pause_menu(options, selected)
             key = self.term.inkey(timeout=None)
             name = key.name or ""
@@ -1134,6 +1173,14 @@ class Game:
                     self.cycle_autosave_interval()
                     selected = 1
                 elif selected == 2:
+                    log_action("pause-menu", "save and exit selected")
+                    self.save_game_state()
+                    self.save_on_exit = False
+                    self.running = False
+                    return
+                elif selected == 3:
+                    log_action("pause-menu", "exit without saving selected")
+                    self.save_on_exit = False
                     self.running = False
                     return
 
@@ -1169,6 +1216,7 @@ class Game:
         self.update_camera(now, delta_time)
         self.apply_native_mouse()
         self.update_movement(now, delta_time)
+        self.check_world_border_warning()
         self.update_interactions()
         self.update_autosave()
 
@@ -1252,6 +1300,16 @@ class Game:
         self.player.velocity_y -= self.config.gravity * delta_time
         self.player.y += self.player.velocity_y * delta_time
         self.resolve_vertical_physics()
+
+    def check_world_border_warning(self) -> None:
+        border = float(self.config.world_radius) - 1.0
+        warning_distance = 2.0
+        now = time.perf_counter()
+        if abs(self.player.x) >= border - warning_distance or abs(self.player.z) >= border - warning_distance:
+            if now - self.world_border_last_warning >= 2.0:
+                self.world_border_last_warning = now
+                self.flash_status(tr("world_border"), 2.5)
+                log_action("game", f"world border warning position=({self.player.x:.2f},{self.player.z:.2f}) border={border:.2f}")
 
     def can_move_to(self, x: float, z: float) -> bool:
         border = float(self.config.world_radius) - 1.0
@@ -1574,8 +1632,7 @@ class MainMenu:
         ]
         for i, row in enumerate(logo):
             put(2 + i, row, Palette.HUD_ACCENT)
-        put(9, tr("menu_subtitle"), Palette.HUD)
-        put(10, f"{tr('author')}: {AUTHOR_NAME}", Palette.HUD)
+        put(9, f"{tr('author')}: {AUTHOR_NAME}", Palette.HUD)
 
         base_y = 12
         for index, option in enumerate(self.options):
@@ -1585,9 +1642,9 @@ class MainMenu:
             self.last_option_rows[index] = row
             put(row, f"{marker} {option}", color)
 
-        put(height - 5, tr("menu_help"), Palette.HUD)
-        put(height - 4, self.message, Palette.HUD_ACCENT)
-        put(height - 3, tr("saves_log"), Palette.HUD)
+        put(height - 4, tr("menu_help"), Palette.HUD)
+        if self.message:
+            put(height - 3, self.message, Palette.HUD_ACCENT)
         sys.stdout.write("\x1b[2J\x1b[H" + "\n".join(lines) + ansi_reset())
         sys.stdout.flush()
 
@@ -1651,15 +1708,26 @@ def main() -> None:
 
         sys.stdout.write(ansi_reset() + "\x1b[2J\x1b[H")
         sys.stdout.flush()
-        print("TerminalMC è andato in errore.")
-        print(f"Errore: {exc}")
-        print(f"Crash log salvato in: {log_path}")
-        print()
-        print("Comando consigliato:")
-        print("    python -m pip install -r requirements.txt")
-        print("    python main.py")
+        if os.environ.get("TERMINALMC_LANG", "en").lower() == "it":
+            print("TerminalMC è andato in errore.")
+            print(f"Errore: {exc}")
+            print(f"Crash log salvato in: {log_path}")
+            print()
+            print("Comando consigliato:")
+            print("    python -m pip install -r requirements.txt")
+            print("    python main.py")
+            prompt = "Premi INVIO per chiudere..."
+        else:
+            print("TerminalMC crashed.")
+            print(f"Error: {exc}")
+            print(f"Crash log saved to: {log_path}")
+            print()
+            print("Recommended command:")
+            print("    python -m pip install -r requirements.txt")
+            print("    python main.py")
+            prompt = "Press ENTER to close..."
         try:
-            input("Premi INVIO per chiudere...")
+            input(prompt)
         except EOFError:
             pass
 

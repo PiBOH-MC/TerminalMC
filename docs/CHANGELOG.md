@@ -10,6 +10,86 @@ The format follows Keep a Changelog and the project follows Semantic Versioning.
 
 - Future changes will be documented here.
 
+## [0.1.29-alpha] - 2026-07-16
+
+### Changed
+
+- Localized launcher, utility-script, mouse-test, log-viewer, and startup dependency messages according to the selected launcher language.
+- Localized the experimental mouse pre-menu.
+
+### Fixed
+
+- The world-border warning now also appears when the player gets close to the world edge, not only when attempting to cross beyond it.
+
+## [0.1.28-alpha] - 2026-07-16
+
+### Changed
+
+- Replaced the middle dot in pre-menu launcher titles with a hyphen: `TerminalMC Launcher - vX.Y.Z`.
+
+## [0.1.27-alpha] - 2026-07-16
+
+### Changed
+
+- Removed the unwanted renderer tagline and its Italian equivalent from all project files.
+
+## [0.1.26-alpha] - 2026-07-16
+
+### Added
+
+- Added root `README.en.md` and `README.it.md`.
+- `start_game.bat` now copies root README files into `docs/` on launch if they are missing there.
+- Documentation menu now includes localized README files.
+
+## [0.1.25-alpha] - 2026-07-16
+
+### Added
+
+- Pause menu now includes separate `Save and exit` and `Exit without saving` options.
+- Terminal/window title now displays the current FPS during gameplay.
+
+### Changed
+
+- Renderer now uses adaptive horizontal sampling at very large terminal resolutions to improve smoothness when the terminal zoom is reduced.
+- Mouse test now keeps the ESC/Q exit instruction fixed at the top and avoids native-move log flooding.
+- Mouse test disables SGR any-motion mode to avoid hiding keyboard input behind mouse-event floods.
+
+### Fixed
+
+- Mouse test can now be closed with `ESC` or `Q` more reliably.
+
+## [0.1.24-alpha] - 2026-07-16
+
+### Changed
+
+- English localized documentation files now use English names:
+  - `INSTRUCTIONS.en.md`;
+  - `SAVES.en.md`.
+- Italian localized structure document now uses an Italian name:
+  - `STRUTTURA.it.md`.
+- Documentation menu updated to display localized filenames according to the selected launcher language.
+
+## [0.1.23-alpha] - 2026-07-16
+
+### Changed
+
+- Documentation menu now shows localized documents for the current launcher language.
+- English launcher language opens `.en.md` documents.
+- Non-English launcher language opens the available localized documents silently, without warning the user.
+- English-only documents `CHANGELOG.md` and `arenaai.md` remain listed normally.
+
+## [0.1.22-alpha] - 2026-07-16
+
+### Changed
+
+- Removed repeated save/log helper text from the internal game menu.
+- Removed the subtitle `` from the internal game menu.
+
+### Fixed
+
+- Autosave interval is now persisted inside the world save file as `autosave_minutes`.
+- Loading an existing world restores its saved autosave interval.
+
 ## [0.1.21-alpha] - 2026-07-16
 
 ### Changed
@@ -24,7 +104,7 @@ The format follows Keep a Changelog and the project follows Semantic Versioning.
 
 ### Changed
 
-- The launcher title now displays the version as `TerminalMC Launcher · vX.Y.Z`.
+- The launcher title now displays the version as `TerminalMC Launcher - vX.Y.Z`.
 - The launcher version is read from `scripts/version`, with fallback `v0.0.0-UNKNOWN`.
 - Removed verbose `Project root` and `Action log` lines from the launcher.
 - Language switch labels intentionally use the opposite language.
