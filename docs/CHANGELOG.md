@@ -249,3 +249,119 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il p
 
 - `start_game.bat` ora avvia prima il pre-menu Python mouse-aware e usa il menu batch solo come fallback se `blessed` non è installato.
 - Gli script preservano lo stesso timestamp e lo stesso action log lungo l'intera sessione launcher/gioco.
+
+## [0.1.9-alpha] - 2026-07-16
+
+### Added
+
+- Avviso HUD `Hai raggiunto la fine del mondo` / `You reached the end of the world` quando il giocatore prova a superare il bordo del mondo.
+- Messaggio HUD `Salvataggio in corso...` / `Saving in progress...` durante le operazioni di salvataggio.
+- Messaggio HUD di salvataggio completato con percorso del file mondo.
+- Opzione nel menu principale interno per il salvataggio automatico:
+  - disattivato;
+  - ogni 10 minuti;
+  - ogni 20 minuti;
+  - ogni 30 minuti.
+- Logging action-log del cambio intervallo autosave.
+- Logging action-log del raggiungimento bordo mondo.
+
+### Changed
+
+- Mouse nativo `pynput` riabilitato per movimento camera, ma con clamp severo sul delta per evitare blocchi/flood.
+- Mouse mode ANSI `1003 any-motion` resta disabilitato; i click e il drag SGR rimangono supportati.
+- `scripts/run_alacritty.bat` avvia Alacritty con font piccolo e finestra ampia tramite opzioni:
+  - `font.size=5.0`;
+  - `window.dimensions.columns=180`;
+  - `window.dimensions.lines=52`.
+
+### Fixed
+
+- Blocco causato dal movimento mouse libero mitigato tramite disabilitazione del flood SGR e clamp del movimento nativo.
+
+### Added in 0.1.9-alpha patch
+
+- Tasto `O` in gioco per ciclare rapidamente l'intervallo di autosave senza tornare al menu principale.
+- HUD aggiornato con indicazione `O autosave`.
+
+## [0.1.10-alpha] - 2026-07-16
+
+### Changed
+
+- Spostati `main.py`, `mouse_test.py` e `requirements.txt` dentro `scripts/` perché sono componenti eseguibili/script del progetto.
+- `main.py` ora calcola la root progetto partendo dalla cartella `scripts/`, quindi continua a usare correttamente `worlds/`, `docs/`, `log/` e `scripts/version`.
+- `mouse_test.py` ora calcola correttamente la root progetto quando viene eseguito da `scripts/`.
+- `scripts/run_console.bat`, `scripts/install_deps.bat`, `scripts/run_mouse_test.bat` e script shell aggiornati per usare `scripts/requirements.txt`, `scripts/main.py` e `scripts/mouse_test.py`.
+- Alacritty viene ora cercato in `deps/alacritty.exe` invece che nella root del progetto.
+
+### Added
+
+- Cartella `deps/` per binari locali come `alacritty.exe`.
+- File `docs/STRUCTURE.md` con la nuova struttura del progetto.
+
+## [0.1.11-alpha] - 2026-07-16
+
+### Added
+
+- Aggiunta opzione `7. Esci` nel menu documentazione `scripts/open_docs.bat`.
+- Aggiunto documento `STRUCTURE.md` anche al menu documentazione.
+- Logging opzionale dell'apertura documenti nel file action log quando `TERMINALMC_ACTION_LOG` è definito.
+
+### Changed
+
+- `scripts/open_docs.bat` ora torna al menu documentazione dopo aver aperto un file, invece di chiudersi subito.
+
+## [0.1.12-alpha] - 2026-07-16
+
+### Changed
+
+- `requirements.txt` spostato nuovamente nella root del progetto per seguire la convenzione Python standard.
+- Aggiornati gli script di installazione/avvio per usare `requirements.txt` dalla root invece di `scripts/requirements.txt`.
+
+## [0.1.13-alpha] - 2026-07-16
+
+### Fixed
+
+- Ripristinato `start_game.bat` come pre-menu batch classico e stabile, evitando il pre-menu Python fullscreen come avvio predefinito.
+- Il pre-menu Python mouse-aware resta disponibile solo come opzione sperimentale `7. Pre-menu mouse sperimentale`.
+- Corretto layout del launcher principale per evitare visualizzazioni "storte" su console Windows/Alacritty.
+
+### Changed
+
+- `start_game.bat` ora mostra un menu testuale semplice, allineato e compatibile con CMD/Alacritty.
+- Aggiornata numerazione del menu launcher: `8. Esci`.
+
+## [0.1.14-alpha] - 2026-07-16
+
+### Changed
+
+- Ripristinati `main.py`, `mouse_test.py` e `requirements.txt` nella root del progetto per compatibilità con launcher, IDE e comandi diretti.
+- Aggiornati gli script in `scripts/` per lanciare `main.py` e `mouse_test.py` dalla root.
+- Aggiornata `docs/STRUCTURE.md` con la struttura root-first.
+
+### Fixed
+
+- Risolti problemi causati dallo spostamento dei file Python principali dentro `scripts/`.
+
+## [0.1.15-alpha] - 2026-07-16
+
+### Fixed
+
+- Corretto crash all'avvio: `MainMenu.autosave_minutes` veniva letto da `build_options()` prima di essere inizializzato.
+
+### Added
+
+- Aggiunto `scripts/open_logs.bat` come menu per consultare i log.
+- Aggiunta voce `7. Vedi log` nel launcher principale `start_game.bat`.
+- Aggiunta voce `View logs` nel pre-menu mouse sperimentale.
+- Il menu log permette di:
+  - aprire la cartella `log/`;
+  - aprire l'ultimo action log;
+  - aprire l'ultimo crash log;
+  - aprire l'ultimo stderr del gioco;
+  - aprire l'ultimo dependency install log;
+  - aprire l'ultimo mouse test events log;
+  - listare gli ultimi 20 log.
+
+### Changed
+
+- Rinumerato il launcher principale: `9. Esci`.

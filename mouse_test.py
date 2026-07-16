@@ -9,6 +9,10 @@ from typing import Optional
 
 from blessed import Terminal
 
+SCRIPT_FILE = os.path.abspath(__file__)
+SCRIPT_DIR = os.path.dirname(SCRIPT_FILE)
+APP_DIR = os.path.dirname(SCRIPT_DIR) if os.path.basename(SCRIPT_DIR).lower() == "scripts" else SCRIPT_DIR
+
 try:
     from pynput import mouse as pynput_mouse
 except Exception:
@@ -64,7 +68,7 @@ def collect(term: Terminal, first: object) -> str:
 def main() -> None:
     term = Terminal()
     events = []
-    log_dir = os.environ.get("TERMINALMC_LOG_DIR", "log")
+    log_dir = os.environ.get("TERMINALMC_LOG_DIR", os.path.join(APP_DIR, "log"))
     stamp = os.environ.get("TERMINALMC_LOG_STAMP", time.strftime("%Y%m%d_%H%M%S"))
     os.makedirs(log_dir, exist_ok=True)
     log_path = os.path.join(log_dir, f"mouse_test_events_{stamp}.log")

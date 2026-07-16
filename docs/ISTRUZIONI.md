@@ -321,3 +321,167 @@ Il gioco usa il mouse principalmente per click:
 - click nei menu: selezione.
 
 Per ruotare la visuale usa le frecce direzionali. Il drag mouse SGR può funzionare, ma il movimento libero non viene più processato.
+
+## Autosave e bordo mondo
+
+Nel menu principale interno del gioco è disponibile una voce per il salvataggio automatico:
+
+```text
+Autosave: disabled / every 10 min / every 20 min / every 30 min
+```
+
+In italiano:
+
+```text
+Salvataggio automatico: disattivato / ogni 10 min / ogni 20 min / ogni 30 min
+```
+
+Premi INVIO su quella voce per ciclare tra le opzioni.
+
+Quando provi a superare il bordo del mondo, l'HUD mostra:
+
+```text
+Hai raggiunto la fine del mondo
+```
+
+oppure in inglese:
+
+```text
+You reached the end of the world
+```
+
+Durante il salvataggio appare:
+
+```text
+Salvataggio in corso...
+```
+
+## Alacritty con zoom ridotto
+
+`scripts/run_alacritty.bat` prova ad avviare Alacritty con font piccolo e finestra ampia:
+
+```bat
+-o font.size=5.0 -o window.dimensions.columns=180 -o window.dimensions.lines=52
+```
+
+Se la tua versione di Alacritty non supporta queste opzioni, modifica `scripts/run_alacritty.bat` e rimuovi le opzioni `-o`.
+
+Puoi cambiare l'autosave anche durante il gioco premendo:
+
+```text
+O
+```
+
+Il ciclo è:
+
+```text
+disattivato -> 10 min -> 20 min -> 30 min -> disattivato
+```
+
+## Struttura aggiornata 0.1.10-alpha
+
+I sorgenti/script principali ora sono dentro:
+
+```text
+scripts/
+```
+
+Percorsi aggiornati:
+
+```text
+scripts/main.py
+scripts/mouse_test.py
+scripts/requirements.txt
+scripts/version
+```
+
+Alacritty ora va messo in:
+
+```text
+deps/alacritty.exe
+```
+
+Il launcher principale resta in root:
+
+```bat
+start_game.bat
+```
+
+Non avviare direttamente `scripts/main.py` se non sai cosa stai facendo: usa `start_game.bat`, così vengono impostati correttamente log, timestamp e variabili ambiente.
+
+## Menu documentazione
+
+Il menu documentazione ora include anche:
+
+```text
+7. Esci
+```
+
+Dopo l'apertura di un documento, il menu resta disponibile per aprirne altri oppure uscire.
+
+## Requirements in root
+
+Dalla versione `0.1.12-alpha`, il file dipendenze Python è tornato nella root del progetto:
+
+```text
+requirements.txt
+```
+
+Gli script in `scripts/` lo usano automaticamente.
+
+## Launcher ripristinato
+
+Dalla versione `0.1.13-alpha`, `start_game.bat` usa di nuovo il pre-menu batch classico, più stabile su Windows e Alacritty.
+
+Il pre-menu mouse sperimentale non parte più automaticamente: è disponibile dalla voce:
+
+```text
+7. Pre-menu mouse sperimentale
+```
+
+Per uso normale scegli:
+
+```text
+1. Avvia in Alacritty
+```
+
+oppure:
+
+```text
+2. Avvia nella console corrente
+```
+
+## Ripristino file Python in root
+
+Dalla versione `0.1.14-alpha`, i file principali sono di nuovo nella root del progetto:
+
+```text
+main.py
+mouse_test.py
+requirements.txt
+```
+
+Gli script dentro `scripts/` sono stati aggiornati automaticamente per usare questi percorsi.
+
+Avvio consigliato invariato:
+
+```bat
+start_game.bat
+```
+
+## Visualizzazione log
+
+Dal launcher principale `start_game.bat` ora puoi scegliere:
+
+```text
+7. Vedi log
+```
+
+Il menu log permette di aprire rapidamente:
+
+- ultimo action log;
+- ultimo crash log;
+- ultimo stderr del gioco;
+- ultimo log installazione dipendenze;
+- ultimo log mouse test;
+- cartella log completa.

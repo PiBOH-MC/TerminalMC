@@ -37,8 +37,11 @@ Vec3 = Tuple[float, float, float]
 IVec3 = Tuple[int, int, int]
 RGB = Tuple[int, int, int]
 
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_FILE = os.path.abspath(__file__)
+SCRIPT_DIR = os.path.dirname(SCRIPT_FILE)
+APP_DIR = os.path.dirname(SCRIPT_DIR) if os.path.basename(SCRIPT_DIR).lower() == "scripts" else SCRIPT_DIR
 SCRIPTS_DIR = os.path.join(APP_DIR, "scripts")
+DEPS_DIR = os.path.join(APP_DIR, "deps")
 DOCS_DIR = os.path.join(APP_DIR, "docs")
 LOG_DIR = os.path.join(APP_DIR, "log")
 WORLDS_DIR = os.path.join(APP_DIR, "worlds")
@@ -213,7 +216,7 @@ L10N: Dict[str, Dict[str, str]] = {
         "none": "None",
         "press_key": "Press any key to return to the menu",
         "block": "Block",
-        "controls": "WASD move | Arrows/mouse view | Space jump | E/LeftClick mine | Q/RightClick build | P/F5 save | ESC exits",
+        "controls": "WASD move | Arrows/mouse view | Space jump | E/LeftClick mine | Q/RightClick build | P/F5 save | O autosave | ESC exits",
         "grass": "Grass",
         "dirt": "Dirt",
         "stone": "Stone",
@@ -222,6 +225,15 @@ L10N: Dict[str, Dict[str, str]] = {
         "saved_in": "Progress saved in: ",
         "world": "World",
         "save": "Save",
+        "saving": "Saving in progress...",
+        "saved": "Saved",
+        "world_border": "You reached the end of the world",
+        "autosave_option": "Autosave interval",
+        "autosave_disabled": "Autosave: disabled",
+        "autosave_10": "Autosave: every 10 min",
+        "autosave_20": "Autosave: every 20 min",
+        "autosave_30": "Autosave: every 30 min",
+        "autosave_done": "Autosave completed",
     },
     "it": {
         "new_world": "Crea nuovo mondo",
@@ -248,7 +260,7 @@ L10N: Dict[str, Dict[str, str]] = {
         "none": "Nessuno",
         "press_key": "Premi un tasto per tornare al menu",
         "block": "Blocco",
-        "controls": "WASD movimento | Frecce/mouse visuale | Spazio salto | E/ClickSx mina | Q/ClickDx piazza | P/F5 salva | ESC esce",
+        "controls": "WASD movimento | Frecce/mouse visuale | Spazio salto | E/ClickSx mina | Q/ClickDx piazza | P/F5 salva | O autosave | ESC esce",
         "grass": "Erba",
         "dirt": "Terra",
         "stone": "Pietra",
@@ -257,6 +269,15 @@ L10N: Dict[str, Dict[str, str]] = {
         "saved_in": "Progressi salvati in: ",
         "world": "Mondo",
         "save": "Salvataggio",
+        "saving": "Salvataggio in corso...",
+        "saved": "Salvato",
+        "world_border": "Hai raggiunto la fine del mondo",
+        "autosave_option": "Intervallo salvataggio automatico",
+        "autosave_disabled": "Salvataggio automatico: disattivato",
+        "autosave_10": "Salvataggio automatico: ogni 10 min",
+        "autosave_20": "Salvataggio automatico: ogni 20 min",
+        "autosave_30": "Salvataggio automatico: ogni 30 min",
+        "autosave_done": "Salvataggio automatico completato",
     },
 }
 
@@ -275,6 +296,16 @@ def tr(key: str) -> str:
 
 def block_label(kind: BlockKind) -> str:
     return tr(BLOCK_LABEL_KEYS[kind])
+
+
+def autosave_label(minutes: Optional[int]) -> str:
+    if minutes == 10:
+        return tr("autosave_10")
+    if minutes == 20:
+        return tr("autosave_20")
+    if minutes == 30:
+        return tr("autosave_30")
+    return tr("autosave_disabled")
 
 
 def clamp(value: float, low: float, high: float) -> float:
@@ -401,9 +432,13 @@ class NativeMouseBridge:
             self.listener = None
 
     def on_move(self, x: int, y: int) -> None:
-        # Non accumuliamo movimento nativo continuo: su Windows genera troppi eventi e può bloccare la TUI.
-        self.last_x = x
-        self.last_y = y
+        # Accumulo movimento nativo con clamp: evita flood ma rende il mouse utilizzabile.
+        with self.lock:
+            if self.last_x is not None and self.last_y is not None:
+                self.delta_x = clamp(self.delta_x + float(x - self.last_x), -120.0, 120.0)
+                self.delta_y = clamp(self.delta_y + float(y - self.last_y), -120.0, 120.0)
+            self.last_x = x
+            self.last_y = y
 
     def on_click(self, _x: int, _y: int, button: object, pressed: bool) -> None:
         if not pressed or pynput_mouse is None:
@@ -662,7 +697,7 @@ class Renderer:
         self.raycaster = raycaster
         self.config = config
 
-    def render(self, player: Player, selected: BlockKind, fps: float) -> str:
+    def render(self, player: Player, selected: BlockKind, fps: float, status_message: str = "") -> str:
         width = max(20, int(self.term.width or 80))
         height = max(10, int(self.term.height or 24))
         lines: List[str] = []
@@ -679,7 +714,7 @@ class Renderer:
                     color = self.hit_color(hit)
                     cells.append(f"{fg_rgb(color)}{self.hit_glyph(hit)}")
             lines.append("".join(cells) + ansi_reset())
-        self.overlay_hud(lines, player, selected, fps, width, height)
+        self.overlay_hud(lines, player, selected, fps, width, height, status_message)
         return "\x1b[H" + "\n".join(lines) + ansi_reset()
 
     def sky_color(self, row: int, height: int, ray: Vec3) -> RGB:
@@ -715,10 +750,12 @@ class Renderer:
             return "▓"
         return "█"
 
-    def overlay_hud(self, lines: List[str], player: Player, selected: BlockKind, fps: float, width: int, height: int) -> None:
+    def overlay_hud(self, lines: List[str], player: Player, selected: BlockKind, fps: float, width: int, height: int, status_message: str = "") -> None:
         self.overlay_text(lines, 1, 0, f"TerminalMC FPS:{fps:5.1f} XYZ:{player.x:6.2f},{player.y:5.2f},{player.z:6.2f}", Palette.HUD)
         self.overlay_text(lines, 1, 1, f"{tr('block')}: {block_label(selected)} | [1]{tr('grass')} [2]{tr('dirt')} [3]{tr('stone')} [4]{tr('wood')} [5]{tr('leaves')}", Palette.HUD_ACCENT)
         self.overlay_text(lines, 1, 2, tr("controls"), Palette.HUD)
+        if status_message:
+            self.overlay_text(lines, 1, max(0, height - 2), status_message, Palette.HUD_ACCENT)
         self.overlay_text(lines, width // 2, height // 2, "+", Palette.CROSSHAIR)
 
     def overlay_text(self, lines: List[str], x: int, y: int, text: str, color: RGB) -> None:
@@ -793,13 +830,16 @@ def take_visible_suffix(text: str, start_visible: int) -> str:
 
 
 class Game:
-    def __init__(self, world_name: str, load_existing: bool, language: str) -> None:
+    def __init__(self, world_name: str, load_existing: bool, language: str, autosave_minutes: Optional[int]) -> None:
         global LANGUAGE
         LANGUAGE = language
         self.config = Config()
         self.term = Terminal()
         self.world_name = world_name
         self.save_path = world_path(world_name)
+        self.autosave_minutes = autosave_minutes
+        self.last_autosave_time = time.perf_counter()
+        self.status_flash_until = 0.0
         self.selected_index = 0
 
         loaded_player: Optional[Player] = None
@@ -819,7 +859,8 @@ class Game:
         self.fps_accumulator = 0.0
         self.last_mouse_x: Optional[int] = None
         self.last_mouse_y: Optional[int] = None
-        self.status_message = f"{tr('world')}: {self.world_name} | {tr('save')}: {self.save_path}"
+        self.status_message = f"{tr('world')}: {self.world_name} | {autosave_label(self.autosave_minutes)}"
+        log_action("game", f"game started world={self.world_name} autosave={self.autosave_minutes}")
 
     def create_player(self) -> Player:
         ground = self.world.highest_solid_y(0, 0)
@@ -856,6 +897,8 @@ class Game:
 
     def save_game_state(self) -> None:
         # Salva i progressi in ./worlds/<nome_mondo>.json.
+        self.flash_status(tr("saving"), 1.0)
+        log_action("game", "save started")
         ensure_worlds_dir()
         data: Dict[str, Any] = {
             "format_version": "1",
@@ -878,7 +921,8 @@ class Game:
         with open(tmp_path, "w", encoding="utf-8") as save_file:
             json.dump(data, save_file, ensure_ascii=False, separators=(",", ":"))
         os.replace(tmp_path, self.save_path)
-        self.status_message = tr("saved_in") + self.save_path
+        self.flash_status(f"{tr('saved')}: {self.save_path}", 3.0)
+        self.last_autosave_time = time.perf_counter()
         log_action("game", f"world saved: {self.save_path}")
 
     async def run(self) -> None:
@@ -896,7 +940,7 @@ class Game:
                 self.input_state.begin_frame()
                 self.poll_input()
                 self.update(delta_time)
-                frame = self.renderer.render(self.player, HOTBAR[self.selected_index], self.fps)
+                frame = self.renderer.render(self.player, HOTBAR[self.selected_index], self.fps, self.visible_status_message())
                 sys.stdout.write(frame)
                 sys.stdout.flush()
                 self.update_fps(delta_time)
@@ -910,6 +954,15 @@ class Game:
 
     def handle_signal(self, _signum: int, _frame: object) -> None:
         self.running = False
+
+    def visible_status_message(self) -> str:
+        if time.perf_counter() <= self.status_flash_until:
+            return self.status_message
+        return f"{tr('world')}: {self.world_name} | {autosave_label(self.autosave_minutes)}"
+
+    def flash_status(self, message: str, seconds: float = 2.5) -> None:
+        self.status_message = message
+        self.status_flash_until = time.perf_counter() + seconds
 
     def poll_input(self) -> None:
         now = time.perf_counter()
@@ -951,6 +1004,8 @@ class Game:
             elif lower == "p":
                 log_action("game", "manual save requested: P")
                 self.input_state.press("save", now)
+            elif lower == "o":
+                self.cycle_autosave_interval()
             elif lower in {"1", "2", "3", "4", "5"}:
                 self.selected_index = int(lower) - 1
                 log_action("game", f"hotbar selected: {lower} {block_label(HOTBAR[self.selected_index])}")
@@ -994,12 +1049,13 @@ class Game:
         self.apply_native_mouse()
         self.update_movement(now, delta_time)
         self.update_interactions()
+        self.update_autosave()
 
     def apply_native_mouse(self) -> None:
         dx, dy, left_clicks, right_clicks = self.native_mouse.consume()
         if dx != 0.0 or dy != 0.0:
-            self.player.yaw += dx * 0.0035
-            self.player.pitch -= dy * 0.0028
+            self.player.yaw += clamp(dx, -60.0, 60.0) * 0.0022
+            self.player.pitch -= clamp(dy, -60.0, 60.0) * 0.0018
             self.player.pitch = clamp(self.player.pitch, -1.25, 1.25)
         for _ in range(min(left_clicks, 3)):
             log_action("game", "native mouse left click mine")
@@ -1007,6 +1063,23 @@ class Game:
         for _ in range(min(right_clicks, 3)):
             log_action("game", "native mouse right click build")
             self.build_target_block()
+
+    def cycle_autosave_interval(self) -> None:
+        options: List[Optional[int]] = [None, 10, 20, 30]
+        current = options.index(self.autosave_minutes) if self.autosave_minutes in options else 0
+        self.autosave_minutes = options[(current + 1) % len(options)]
+        self.last_autosave_time = time.perf_counter()
+        self.flash_status(autosave_label(self.autosave_minutes), 3.0)
+        log_action("game", f"autosave changed in-game: {self.autosave_minutes}")
+
+    def update_autosave(self) -> None:
+        if self.autosave_minutes is None:
+            return
+        interval = float(self.autosave_minutes * 60)
+        if time.perf_counter() - self.last_autosave_time >= interval:
+            log_action("game", f"autosave triggered interval_minutes={self.autosave_minutes}")
+            self.save_game_state()
+            self.flash_status(tr("autosave_done"), 3.0)
 
     def update_camera(self, now: float, delta_time: float) -> None:
         if self.input_state.is_active("turn_left", now):
@@ -1060,6 +1133,11 @@ class Game:
         self.resolve_vertical_physics()
 
     def can_move_to(self, x: float, z: float) -> bool:
+        border = float(self.config.world_radius) - 1.0
+        if x < -border or x > border or z < -border or z > border:
+            self.flash_status(tr("world_border"), 2.5)
+            log_action("game", f"world border reached target_x={x:.2f} target_z={z:.2f}")
+            return False
         feet_y = self.player.y - self.config.eye_height
         highest = self.world.highest_solid_y(math.floor(x), math.floor(z))
         if highest is None:
@@ -1139,6 +1217,7 @@ class MainMenu:
     def __init__(self) -> None:
         self.term = Terminal()
         self.language = "en"
+        self.autosave_minutes: Optional[int] = None
         self.options = self.build_options()
         self.selected = 0
         self.message = tr("save_hint")
@@ -1152,10 +1231,11 @@ class MainMenu:
             tr("load_world"),
             tr("info_links"),
             tr("language"),
+            autosave_label(self.autosave_minutes),
             tr("exit"),
         ]
 
-    async def run(self) -> Optional[Tuple[str, bool, str]]:
+    async def run(self) -> Optional[Tuple[str, bool, str, Optional[int]]]:
         global LANGUAGE
         with self.term.fullscreen(), self.term.hidden_cursor(), self.term.cbreak():
             sys.stdout.write(enable_mouse_reporting())
@@ -1203,7 +1283,7 @@ class MainMenu:
                 sys.stdout.write(disable_mouse_reporting() + ansi_reset())
                 sys.stdout.flush()
 
-    async def activate_selected(self) -> Optional[Tuple[str, bool, str]] | str:
+    async def activate_selected(self) -> Optional[Tuple[str, bool, str, Optional[int]]] | str:
         global LANGUAGE
         LANGUAGE = self.language
         if self.selected == 0:
@@ -1212,14 +1292,14 @@ class MainMenu:
             if name is None:
                 return "continue"
             log_action("main-menu", f"new world name confirmed: {name}")
-            return (name, False, self.language)
+            return (name, False, self.language, self.autosave_minutes)
         if self.selected == 1:
             log_action("main-menu", "load world selected")
             result = await self.choose_world()
             if result is None:
                 return "continue"
             log_action("main-menu", f"load world confirmed: {result}")
-            return (result, True, self.language)
+            return (result, True, self.language, self.autosave_minutes)
         if self.selected == 2:
             log_action("main-menu", "info selected")
             await self.show_info()
@@ -1229,6 +1309,13 @@ class MainMenu:
             LANGUAGE = self.language
             log_action("main-menu", f"language changed: {self.language}")
             self.message = tr("save_hint")
+            return "continue"
+        if self.selected == 4:
+            options: List[Optional[int]] = [None, 10, 20, 30]
+            current = options.index(self.autosave_minutes) if self.autosave_minutes in options else 0
+            self.autosave_minutes = options[(current + 1) % len(options)]
+            log_action("main-menu", f"autosave changed: {self.autosave_minutes}")
+            self.message = autosave_label(self.autosave_minutes)
             return "continue"
         return None
 
@@ -1419,8 +1506,8 @@ async def async_main() -> None:
     selection = await menu.run()
     if selection is None:
         return
-    world_name, load_existing, language = selection
-    game = Game(world_name, load_existing, language)
+    world_name, load_existing, language, autosave_minutes = selection
+    game = Game(world_name, load_existing, language, autosave_minutes)
     await game.run()
 
 

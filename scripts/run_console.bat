@@ -12,6 +12,7 @@ set "TERMINALMC_LOG_DIR=%CD%\log"
 echo [%DATE% %TIME%] [script] run_console.bat start >> "%TERMINALMC_ACTION_LOG%"
 echo TerminalMC - console mode
 echo Project root: %CD%
+echo Game script: main.py
 echo Log stamp: %STAMP%
 echo.
 

@@ -70,6 +70,7 @@ class PreMenu:
             ("Uninstall dependencies", "uninstall_deps.bat"),
             ("Open documentation with md.exe", "open_docs.bat"),
             ("Mouse test", "run_mouse_test.bat"),
+            ("View logs", "open_logs.bat"),
             ("Exit", ""),
         ]
 
