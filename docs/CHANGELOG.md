@@ -10,6 +10,15 @@ The format follows Keep a Changelog and the project follows Semantic Versioning.
 
 - Future changes will be documented here.
 
+## [0.1.30-alpha] - 2026-07-16
+
+### Changed
+
+- Root README files are explicitly linked to each other:
+  - `README.en.md` links to `README.it.md`;
+  - `README.it.md` links to `README.en.md`.
+- Synced the linked README files into `docs/`.
+
 ## [0.1.29-alpha] - 2026-07-16
 
 ### Changed

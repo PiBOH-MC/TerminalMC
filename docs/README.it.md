@@ -1,5 +1,7 @@
 # TerminalMC
 
+**English version:** [README.en.md](README.en.md)
+
 TerminalMC è un sandbox voxel 3D da terminale ispirato a Minecraft, renderizzato con output ASCII/ANSI TrueColor.
 
 Autore: PiBOH  
