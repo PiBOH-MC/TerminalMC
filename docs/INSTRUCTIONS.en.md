@@ -107,3 +107,7 @@ Mouse test can be closed with `ESC` or `Q`.
 Launcher scripts, utility menus, mouse diagnostics, and startup error messages now follow the selected launcher language.
 
 The world-edge warning is shown when you get close to the generated world border or try to cross it.
+
+## Player height
+
+The player collision body is exactly 2 blocks tall. The camera/eye height is `1.62` blocks above the feet.

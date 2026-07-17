@@ -162,7 +162,9 @@ class Config:
     move_speed: float = 7.0
     jump_speed: float = 7.2
     gravity: float = 18.0
-    eye_height: float = 1.72
+    # Il giocatore è alto esattamente 2 blocchi; l'occhio resta poco sotto la testa.
+    eye_height: float = 1.62
+    player_height: float = 2.0
     player_radius: float = 0.25
     input_hold_seconds: float = 0.115
 
@@ -1375,13 +1377,16 @@ class Game:
         px = self.player.x
         pz = self.player.z
         feet = self.player.y - self.config.eye_height
-        head = self.player.y + 0.10
+        head = feet + self.config.player_height
         closest_x = clamp(px, bx, bx + 1)
         closest_z = clamp(pz, bz, bz + 1)
         dx = px - closest_x
         dz = pz - closest_z
         horizontal = dx * dx + dz * dz <= self.config.player_radius * self.config.player_radius
-        vertical = not (head < by or feet > by + 1)
+
+        # Corpo del giocatore alto esattamente 2 blocchi: [feet, feet + 2).
+        # Il contatto esatto sul bordo non conta come occupazione di un terzo blocco.
+        vertical = not (head <= by or feet >= by + 1)
         return horizontal and vertical
 
     def update_fps(self, delta_time: float) -> None:

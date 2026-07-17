@@ -10,6 +10,22 @@ The format follows Keep a Changelog and the project follows Semantic Versioning.
 
 - Future changes will be documented here.
 
+## [0.1.32-alpha] - 2026-07-16
+
+### Changed
+
+- Root English README renamed from `README.en.md` to standard `README.md`.
+- `README.it.md` now links back to `README.md`.
+- Startup copy logic now copies root `README.md` to `docs/README.en.md` when the docs copy is missing.
+
+## [0.1.31-alpha] - 2026-07-16
+
+### Fixed
+
+- Player collision height is now exactly 2 blocks.
+- Player eye height adjusted to `1.62` blocks while keeping the physical body height at `2.0` blocks.
+- Building collision checks now use a proper two-block player AABB and no longer treat edge contact as a third occupied block.
+
 ## [0.1.30-alpha] - 2026-07-16
 
 ### Changed

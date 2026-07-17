@@ -107,3 +107,7 @@ Il test mouse si può chiudere con `ESC` oppure `Q`.
 Gli script launcher, i menu utility, la diagnostica mouse e gli errori di avvio ora seguono la lingua selezionata nel launcher.
 
 L'avviso di fine mondo viene mostrato quando ti avvicini al bordo del mondo generato o provi a superarlo.
+
+## Altezza giocatore
+
+Il corpo collisione del giocatore è alto esattamente 2 blocchi. La camera/altezza occhi è a `1.62` blocchi sopra i piedi.

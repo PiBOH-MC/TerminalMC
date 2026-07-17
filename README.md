@@ -35,7 +35,7 @@ TerminalMC/
 ├─ main.py
 ├─ mouse_test.py
 ├─ requirements.txt
-├─ README.en.md
+├─ README.md
 ├─ README.it.md
 ├─ scripts/
 ├─ deps/

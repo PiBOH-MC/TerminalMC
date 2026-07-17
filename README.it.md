@@ -1,6 +1,6 @@
 # TerminalMC
 
-**English version:** [README.en.md](README.md)
+**English version:** [README.md](README.md)
 
 TerminalMC è un sandbox voxel 3D da terminale ispirato a Minecraft, renderizzato con output ASCII/ANSI TrueColor.
 
@@ -35,7 +35,7 @@ TerminalMC/
 ├─ main.py
 ├─ mouse_test.py
 ├─ requirements.txt
-├─ README.en.md
+├─ README.md
 ├─ README.it.md
 ├─ scripts/
 ├─ deps/

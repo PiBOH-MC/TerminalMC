@@ -3,7 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 if not exist log mkdir log
 if not exist docs mkdir docs
-if exist README.en.md if not exist docs\README.en.md copy /Y README.en.md docs\README.en.md >nul
+if exist README.md if not exist docs\README.en.md copy /Y README.md docs\README.en.md >nul
 if exist README.it.md if not exist docs\README.it.md copy /Y README.it.md docs\README.it.md >nul
 if not defined TERMINALMC_LOG_STAMP for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "TERMINALMC_LOG_STAMP=%%I"
 set "STAMP=%TERMINALMC_LOG_STAMP%"
